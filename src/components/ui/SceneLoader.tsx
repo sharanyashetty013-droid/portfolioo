@@ -11,7 +11,7 @@ export const SceneLoader: React.FC<{ visible: boolean }> = ({ visible }) => {
   useEffect(() => {
     if (visible || phase !== 'sky') return;
     setPhase('fading');
-    const id = setTimeout(() => setPhase('gone'), 900);
+    const id = setTimeout(() => setPhase('gone'), 500);
     return () => clearTimeout(id);
   }, [visible, phase]);
 

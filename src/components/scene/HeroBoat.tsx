@@ -100,9 +100,10 @@ export const HeroBoat: React.FC<HeroBoatProps> = ({
       velRef.current = 0;
     } else {
       // ease in from the dock, cruise, then ease into the next dock
-      const MAX = 0.1, MIN = 0.006;
-      const desired = Math.abs(diff) < 0.0004 ? 0 : Math.sign(diff) * Math.min(MAX, Math.max(MIN, Math.abs(diff) * 2.0));
-      velRef.current += (desired - velRef.current) * (1 - Math.exp(-2.2 * Math.min(delta, 0.1)));
+      // ~30% quicker than before: higher cruise speed, faster pick-up, a bit quicker into the dock
+      const MAX = 0.13, MIN = 0.008;
+      const desired = Math.abs(diff) < 0.0004 ? 0 : Math.sign(diff) * Math.min(MAX, Math.max(MIN, Math.abs(diff) * 2.6));
+      velRef.current += (desired - velRef.current) * (1 - Math.exp(-2.8 * Math.min(delta, 0.1)));
       const step = velRef.current * Math.min(delta, 0.1);
       if (Math.abs(step) >= Math.abs(diff) || desired === 0) {
         currentTRef.current = Math.abs(diff) < 0.0004 ? targetT : currentTRef.current + step;

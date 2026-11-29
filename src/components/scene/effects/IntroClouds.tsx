@@ -76,7 +76,7 @@ export const IntroClouds: React.FC<{ reducedMotion?: boolean; timeOfDay?: TimeOf
     if (!group.current) return;
     const e = introElapsed(state.clock.elapsedTime);
     const t = Math.min(1, e / (MAP_HOLD + SWOOP));
-    const fade = reducedMotion || intro.skip ? 0 : 1 - THREE.MathUtils.smoothstep(t, 0.5, 0.78);
+    const fade = reducedMotion || intro.skip ? 0 : 1 - THREE.MathUtils.smoothstep(t, 0.3, 0.6);
     mat.opacity = fade;
     group.current.visible = fade > 0.01;
     // clouds drift slowly so they feel alive while we're among them
