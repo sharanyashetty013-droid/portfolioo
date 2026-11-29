@@ -95,8 +95,8 @@ export const CameraController: React.FC<CameraControllerProps> = ({
       if (isSailing || reducedMotion) it.t = 1;
       else it.t = Math.max(0, elapsed / (MAP_HOLD + SWOOP));
       it.t = Math.min(1, it.t);
-      // ease in slowly (drifting through the clouds), dive, then settle gently
-      const k = it.t < 0.5 ? 4 * it.t ** 3 : 1 - (-2 * it.t + 2) ** 3 / 2; // easeInOutCubic
+      // start moving right away (no slow, stuck-feeling start), then settle gently at Home
+      const k = 1 - (1 - it.t) ** 3; // easeOutCubic
 
       // start high in the sky behind Home, curve down through the clouds, level out at Home
       const end = targetCamPosRef.current;

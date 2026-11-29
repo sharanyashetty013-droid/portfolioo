@@ -6,8 +6,11 @@
  */
 export const intro = { start: -1, skip: false };
 
-export const MAP_HOLD = 1.4; // slow drift through the clouds at the start of the flight
-export const SWOOP = 4.6;    // then the dive down through the clouds to Home
+/** Jump straight to the end of the opening (on any click, tap, scroll or key press). */
+export const skipIntro = () => { if (intro.start >= 0) intro.skip = true; };
+
+export const MAP_HOLD = 0.3; // brief moment in the clouds at the start of the flight
+export const SWOOP = 2.7;    // then the dive down through the clouds to Home (~3s total)
 
 export const introElapsed = (clockTime: number) =>
   intro.skip ? 1e6 : intro.start < 0 ? 0 : clockTime - intro.start;
