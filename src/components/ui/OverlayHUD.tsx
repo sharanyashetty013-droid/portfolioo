@@ -4,8 +4,7 @@ import { portfolioData } from '../../data/portfolioData';
 import { ISLAND_LAYOUT, CHAPTER_ORDER } from '../../constants/islandLayout';
 import { 
   ChevronLeft, 
-  ChevronRight, 
-  Navigation
+  ChevronRight
 } from 'lucide-react';
 import { Tilt3D } from './Tilt3D';
 
@@ -101,17 +100,6 @@ export const OverlayHUD: React.FC<OverlayHUDProps> = ({
           </>
         )}
       </div>
-
-      {/* Center Sailing Notification */}
-      {isSailing && (
-        <div
-          role="status"
-          className="sail-toast fixed left-1/2 top-[calc(96px+env(safe-area-inset-top,0px))] sm:top-24 z-40 glass glass-pill !text-[#FFF8EC] px-5 py-2 sm:py-2.5 flex items-center gap-2 text-xs sm:text-sm font-extrabold whitespace-nowrap pointer-events-none"
-        >
-          <Navigation className="w-4 h-4 text-[#FFD9A0]" />
-          <span>Sailing to {currentConfig.name}...</span>
-        </div>
-      )}
 
       {/* Bottom Stack: Chapter Caption Box & Navigation Bar */}
       <div className="w-full flex flex-col items-center gap-2 shrink-0">
