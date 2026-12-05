@@ -4,16 +4,26 @@
  * from exactly the same top-down view, so when the ink floods into water the
  * drawn islands are sitting right where the real ones are. Then it swoops to Home.
  */
-export const intro = { start: -1, skip: false };
+export const intro = { start: -1, skip: false, elapsed: 0 };
 
 /** Jump straight to the end of the opening (on any click, tap, scroll or key press). */
 export const skipIntro = () => { if (intro.start >= 0) intro.skip = true; };
 
+/**
+ * Move the opening clock forward by one frame. A slow frame (the browser busy
+ * loading) only counts as a normal frame, so the flight never jumps ahead or
+ * looks stuck and then snaps: it just keeps gliding.
+ */
+export const tickIntro = (delta: number) => {
+  if (intro.start >= 0) intro.elapsed += Math.min(delta, 1 / 30);
+};
+
 export const MAP_HOLD = 0.3; // brief moment in the clouds at the start of the flight
 export const SWOOP = 2.7;    // then the dive down through the clouds to Home (~3s total)
 
-export const introElapsed = (clockTime: number) =>
-  intro.skip ? 1e6 : intro.start < 0 ? 0 : clockTime - intro.start;
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const introElapsed = (_clockTime?: number) =>
+  intro.skip ? 1e6 : intro.start < 0 ? 0 : intro.elapsed;
 
 /**
  * Top-down framing of the whole archipelago for a given viewport aspect (w/h).

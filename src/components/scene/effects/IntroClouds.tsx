@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { ISLAND_LAYOUT } from '../../../constants/islandLayout';
@@ -19,19 +19,37 @@ export function introPath(t: number, out = new THREE.Vector3()) {
   );
 }
 
-// one cloud = a cluster of soft puffs, flat underneath and piled up on top
-const CLOUD_GEO = new THREE.IcosahedronGeometry(1, 4);
+// one cloud = a cluster of soft puffs, flat underneath and piled up on top.
+// Low-poly is plenty: puffs are soft and blurry-looking anyway.
+const CLOUD_GEO = new THREE.IcosahedronGeometry(1, 2);
+
+// Puffs closer than NEAR melt away completely, fully solid again by FAR.
+// So the camera flies *through* the clouds with a clear view, instead of
+// sitting behind a white wall of stacked see-through balls.
+const NEAR = 6;
+const FAR = 26;
 
 /**
  * Real 3D clouds around the start of the opening flight. The camera begins inside them,
  * drifts forward, then dives down through the gaps to the sea. They fade out before Home.
  */
 export const IntroClouds: React.FC<{ reducedMotion?: boolean; timeOfDay?: TimeOfDay }> = ({ reducedMotion, timeOfDay = 'day' }) => {
-  const group = useRef<THREE.Group>(null);
-  const mat = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 1, metalness: 0, transparent: true, opacity: 1, depthWrite: false }),
-    [],
-  );
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const mat = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 1, metalness: 0, transparent: true, opacity: 1, depthWrite: false });
+    m.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying float vViewDepth;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvViewDepth = -mvPosition.z;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vViewDepth;')
+        .replace(
+          '#include <dithering_fragment>',
+          `#include <dithering_fragment>\ngl_FragColor.a *= smoothstep(${NEAR.toFixed(1)}, ${FAR.toFixed(1)}, vViewDepth);`,
+        );
+    };
+    return m;
+  }, []);
   // tint per time of day: white by day, peach at sunset, moonlit blue at night
   // clouds are mostly self-lit so they stay bright and soft, with a little shading from the sun
   const tint = timeOfDay === 'night' ? '#C9D4F0' : timeOfDay === 'sunset' ? '#FFE9DC' : '#FFFFFF';
@@ -72,22 +90,38 @@ export const IntroClouds: React.FC<{ reducedMotion?: boolean; timeOfDay?: TimeOf
     return out;
   }, []);
 
+  // all puffs in ONE draw call instead of ~230 separate ones
+  useLayoutEffect(() => {
+    const m = mesh.current;
+    if (!m) return;
+    const o = new THREE.Object3D();
+    puffs.forEach((pf, i) => {
+      o.position.set(...pf.pos);
+      o.scale.set(...pf.scale);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+    });
+    m.instanceMatrix.needsUpdate = true;
+    m.computeBoundingSphere();
+  }, [puffs]);
+
   useFrame((state) => {
-    if (!group.current) return;
+    if (!mesh.current) return;
     const e = introElapsed(state.clock.elapsedTime);
     const t = Math.min(1, e / (MAP_HOLD + SWOOP));
     const fade = reducedMotion || intro.skip ? 0 : 1 - THREE.MathUtils.smoothstep(t, 0.3, 0.6);
     mat.opacity = fade;
-    group.current.visible = fade > 0.01;
+    mesh.current.visible = fade > 0.01;
     // clouds drift slowly so they feel alive while we're among them
-    if (!reducedMotion) group.current.position.x = Math.sin(state.clock.elapsedTime * 0.15) * 2;
+    if (!reducedMotion) mesh.current.position.x = Math.sin(state.clock.elapsedTime * 0.15) * 2;
   });
 
   return (
-    <group ref={group}>
-      {puffs.map((pf, i) => (
-        <mesh key={i} geometry={CLOUD_GEO} material={mat} position={pf.pos} scale={pf.scale} />
-      ))}
-    </group>
+    <instancedMesh
+      ref={mesh}
+      args={[CLOUD_GEO, mat, puffs.length]}
+      frustumCulled={false}
+      renderOrder={2}
+    />
   );
 };
