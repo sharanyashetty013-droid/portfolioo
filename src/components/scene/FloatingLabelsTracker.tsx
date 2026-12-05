@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { SectionId, ProjectItem, HackathonItem, SkillGroup } from '../../types/portfolio';
 import { portfolioData } from '../../data/portfolioData';
 import { ISLAND_LAYOUT } from '../../constants/islandLayout';
+import { spotlightId } from './hackSpotlight';
 
 export interface LabelItem {
   id: string;
@@ -33,6 +34,8 @@ export interface ProjectedLabel {
   targetX: number;
   targetY: number;
   onClick: () => void;
+  /** the single spotlight card on the Hackathons island */
+  spotlight?: boolean;
 }
 
 interface FloatingLabelsTrackerProps {
@@ -158,9 +161,13 @@ export const FloatingLabelsTracker: React.FC<FloatingLabelsTrackerProps> = ({
       return;
     }
 
+    // Hackathons: only the one hackathon in the spotlight gets a label
+    const spot = activeSection === 'hackathons' ? spotlightId(state.clock.elapsedTime) : '';
+    const items = spot ? activeItems.filter((it) => it.id === spot) : activeItems;
+
     // Check if camera or viewport moved
     const cam = state.camera;
-    const currentHash = `${cam.position.x.toFixed(2)}_${cam.position.y.toFixed(2)}_${cam.position.z.toFixed(2)}_${cam.quaternion.x.toFixed(3)}_${size.width}x${size.height}_${activeSection}`;
+    const currentHash = `${cam.position.x.toFixed(2)}_${cam.position.y.toFixed(2)}_${cam.position.z.toFixed(2)}_${cam.quaternion.x.toFixed(3)}_${size.width}x${size.height}_${activeSection}_${spot}`;
 
     if (currentHash === prevCheckRef.current.hash) {
       return;
@@ -182,7 +189,7 @@ export const FloatingLabelsTracker: React.FC<FloatingLabelsTrackerProps> = ({
     const projected: ProjectedLabel[] = [];
 
     // 1. Initial 3D to 2D projection
-    for (const item of activeItems) {
+    for (const item of items) {
       tempVec.copy(item.worldPos).project(camera);
 
       // Check if item is in front of camera and inside normal frustum
@@ -193,12 +200,14 @@ export const FloatingLabelsTracker: React.FC<FloatingLabelsTrackerProps> = ({
       // Uniform width estimation based on shortName on mobile, or full name on desktop
       const displayName = isPhone ? item.shortName : item.name;
       const charWidth = isPhone || isTablet ? 6.8 : 7.6;
-      const width = Math.round(displayName.length * charWidth + 34);
-      const height = defaultHeight;
+      const width = spot
+        ? Math.round(Math.max(item.name.length * 8.4, (item.badge?.length ?? 0) * 6.6 + 70) + 40)
+        : Math.round(displayName.length * charWidth + 34);
+      const height = spot ? 58 : defaultHeight;
 
       // Position centered horizontally, slightly above 3D object anchor
       const initX = screenX - width / 2;
-      const initY = screenY - height - 8;
+      const initY = screenY - height - (spot ? 26 : 8);
 
       projected.push({
         id: item.id,
@@ -217,6 +226,7 @@ export const FloatingLabelsTracker: React.FC<FloatingLabelsTrackerProps> = ({
         targetX: screenX,
         targetY: screenY,
         onClick: item.onClick,
+        spotlight: !!spot,
       });
     }
 
@@ -339,7 +349,7 @@ export const FloatingLabelsTracker: React.FC<FloatingLabelsTrackerProps> = ({
       // Distance moved from natural unshifted position
       const dist = Math.hypot(
         lbl.x + lbl.width / 2 - lbl.anchorX,
-        lbl.y + lbl.height / 2 - (lbl.anchorY - lbl.height - 8)
+        lbl.y + lbl.height / 2 - (lbl.anchorY - lbl.height - (lbl.spotlight ? 26 : 8))
       );
       lbl.displaced = dist > 8;
     }

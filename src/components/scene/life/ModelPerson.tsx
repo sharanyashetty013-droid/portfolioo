@@ -1,4 +1,5 @@
-import React, { Suspense, useEffect, useMemo, useRef } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { intro, MAP_HOLD, SWOOP } from '../introTimeline';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
@@ -316,11 +317,31 @@ const ModelPersonInner: React.FC<ModelPersonProps> = ({
   );
 };
 
-/** Loads on its own, so the rest of the world never waits for the character files */
-export const ModelPerson: React.FC<ModelPersonProps> = (props) => (
-  <Suspense fallback={null}>
-    <ModelPersonInner {...props} />
-  </Suspense>
-);
+// The character files are big (~8 MB together). Fetching and unpacking them while the
+// opening cloud flight plays made it freeze, so they wait until the camera has landed.
+let preloaded = false;
+const preloadPeople = () => {
+  if (preloaded) return;
+  preloaded = true;
+  (['kachujin', 'remy', 'eve', 'megan'] as PersonModel[]).forEach((m) => useGLTF.preload(url(m)));
+};
+const introOver = () => intro.skip || (intro.start >= 0 && intro.elapsed >= MAP_HOLD + SWOOP);
 
-(['kachujin', 'remy', 'eve', 'megan'] as PersonModel[]).forEach((m) => useGLTF.preload(url(m)));
+const useAfterIntro = () => {
+  const [ready, setReady] = useState(introOver);
+  useFrame(() => {
+    if (!ready && introOver()) { preloadPeople(); setReady(true); }
+  });
+  return ready;
+};
+
+/** Loads on its own after the opening, so neither the world nor the intro waits for character files */
+export const ModelPerson: React.FC<ModelPersonProps> = (props) => {
+  const ready = useAfterIntro();
+  if (!ready) return null;
+  return (
+    <Suspense fallback={null}>
+      <ModelPersonInner {...props} />
+    </Suspense>
+  );
+};

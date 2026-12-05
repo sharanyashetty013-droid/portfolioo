@@ -215,8 +215,36 @@ h1, h2, h3, h4, h5, h6 {
 }
 .label-pop { animation: label-pop 0.45s cubic-bezier(.34,1.56,.64,1) both; }
 
+/* ---- "Sailing to ..." pill: floats up top, clear of the nav bar ---- */
+.sail-toast { transform: translateX(-50%); animation: sail-in 0.4s cubic-bezier(.22,1,.36,1) both; }
+@keyframes sail-in { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* ---- Hackathons island: one spotlight card instead of a pile of labels ---- */
+.spot-card {
+  position: relative; display: flex; flex-direction: column; gap: 3px;
+  padding: 9px 16px 10px; border-radius: 16px; white-space: nowrap;
+  color: #FFF8EC; background: rgba(22, 28, 36, 0.58);
+  -webkit-backdrop-filter: blur(14px) saturate(130%); backdrop-filter: blur(14px) saturate(130%);
+  border: 1px solid rgba(255, 248, 236, 0.18);
+  box-shadow: 0 18px 40px -18px rgba(8, 20, 30, 0.7);
+  animation: spot-in 0.5s cubic-bezier(.22,1,.36,1) both;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+.spot-card:hover { background: rgba(22, 28, 36, 0.72); transform: translateY(-2px); }
+.spot-name { font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 16px; letter-spacing: -0.01em; }
+.spot-meta { display: flex; gap: 10px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.spot-open { color: rgba(255, 248, 236, 0.55); }
+.spot-tail {
+  position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; transform: translateX(-50%) rotate(45deg);
+  background: rgba(22, 28, 36, 0.58); border-right: 1px solid rgba(255, 248, 236, 0.18); border-bottom: 1px solid rgba(255, 248, 236, 0.18);
+}
+@keyframes spot-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.92); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .card-3d-in, .modal-3d-in, .label-pop { animation: none; }
+  .card-3d-in, .modal-3d-in, .label-pop, .spot-card, .sail-toast { animation: none; }
 }
 
 /* ---- Premium glass (adapts to day / sunset / night) ---- */
