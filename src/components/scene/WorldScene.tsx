@@ -21,7 +21,7 @@ import { FloatingLabelsOverlay } from '../ui/FloatingLabelsOverlay';
 import { ISLAND_LAYOUT } from '../../constants/islandLayout';
 import { IslandLife } from './life/IslandLife';
 import { Fireflies } from './effects/Fireflies';
-import { intro, skipIntro } from './introTimeline';
+import { intro, skipIntro, tickIntro } from './introTimeline';
 import { TimeOfDay } from './ambience';
 
 interface WorldSceneProps {
@@ -57,10 +57,11 @@ const SceneWarmup: React.FC<{ onDone: () => void }> = ({ onDone }) => {
 // Fires once after the first real frame has been drawn
 const FirstFrame: React.FC<{ onFrame: () => void }> = ({ onFrame }) => {
   const done = React.useRef(false);
-  useFrame((state) => {
-    if (done.current) return;
+  useFrame((state, delta) => {
+    if (done.current) { tickIntro(delta); return; }
     done.current = true;
     intro.start = state.clock.elapsedTime;
+    intro.elapsed = 0;
     // impatient visitor? any click, tap, scroll or key press skips straight to Home
     const evts = ['pointerdown', 'wheel', 'keydown', 'touchstart'] as const;
     const skip = () => { skipIntro(); evts.forEach((e) => window.removeEventListener(e, skip)); };
