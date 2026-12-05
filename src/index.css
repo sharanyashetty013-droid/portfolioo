@@ -215,10 +215,6 @@ h1, h2, h3, h4, h5, h6 {
 }
 .label-pop { animation: label-pop 0.45s cubic-bezier(.34,1.56,.64,1) both; }
 
-/* ---- "Sailing to ..." pill: floats up top, clear of the nav bar ---- */
-.sail-toast { transform: translateX(-50%); animation: sail-in 0.4s cubic-bezier(.22,1,.36,1) both; }
-@keyframes sail-in { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
-
 /* ---- Hackathons island: one spotlight card instead of a pile of labels ---- */
 .spot-card {
   position: relative; display: flex; flex-direction: column; gap: 3px;
@@ -244,7 +240,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card-3d-in, .modal-3d-in, .label-pop, .spot-card, .sail-toast { animation: none; }
+  .card-3d-in, .modal-3d-in, .label-pop, .spot-card { animation: none; }
 }
 
 /* ---- Premium glass (adapts to day / sunset / night) ---- */
