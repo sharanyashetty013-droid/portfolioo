@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { SectionId, ProjectItem, HackathonItem, SkillGroup } from '../../types/portfolio';
 import { portfolioData } from '../../data/portfolioData';
 import { ISLAND_LAYOUT } from '../../constants/islandLayout';
-import { spotlightId } from './hackSpotlight';
+import { spotlightId, restartSpotlight } from './hackSpotlight';
 
 export interface LabelItem {
   id: string;
@@ -152,7 +152,14 @@ export const FloatingLabelsTracker: React.FC<FloatingLabelsTrackerProps> = ({
     return [];
   }, [activeSection, onSelectHackathon, onSelectProject, onSelectSkillGroup, onOpenContact]);
 
+  // each time you land on the Hackathons island, the tour starts again from the top winner
+  const wasHere = useRef(false);
+
   useFrame((state) => {
+    const here = activeSection === 'hackathons' && !isSailing;
+    if (here && !wasHere.current) restartSpotlight(state.clock.elapsedTime);
+    wasHere.current = here;
+
     if (isSailing || isAnyModalOpen || activeItems.length === 0) {
       if (prevCheckRef.current.hash !== 'empty') {
         prevCheckRef.current.hash = 'empty';

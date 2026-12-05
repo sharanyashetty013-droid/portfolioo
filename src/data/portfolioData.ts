@@ -222,6 +222,16 @@ export const portfolioData: PortfolioData = {
       slotPosition: [1.66, 0, 7.21],
     },
     {
+      id: 'hackxpo-s05',
+      name: 'HackXpo S-05',
+      shortName: 'HackXpo S-05',
+      result: 'Runner-up',
+      badge: 'Runner-up',
+      description: 'Runner-up at HackXpo Season 05.',
+      podiumHeight: 1.25,
+      slotPosition: [4.76, 0, 5.67],
+    },
+    {
       id: 'nexus-sit',
       name: 'Nexus Hackathon',
       shortName: 'Nexus',
@@ -231,16 +241,6 @@ export const portfolioData: PortfolioData = {
       description: 'Placed 2nd runner-up at the Nexus Hackathon at SIT.',
       podiumHeight: 1.1,
       slotPosition: [-1.66, 0, 7.21],
-    },
-    {
-      id: 'hackxpo-s05',
-      name: 'HackXpo S-05',
-      shortName: 'HackXpo S-05',
-      result: 'Runner-up',
-      badge: 'Runner-up',
-      description: 'Runner-up at HackXpo Season 05.',
-      podiumHeight: 1.25,
-      slotPosition: [4.76, 0, 5.67],
     },
     {
       id: 'sih-2026',
