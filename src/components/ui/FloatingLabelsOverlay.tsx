@@ -5,6 +5,15 @@ interface FloatingLabelsOverlayProps {
   labels: ProjectedLabel[];
 }
 
+// result colours for the spotlight card (text only, no dots)
+const BADGE_COLORS: Record<string, string> = {
+  'Runner-up': '#E8EEF6',
+  '2nd Runner-up': '#F2B27A',
+  'Internal finals': '#93C5FD',
+  Pitched: '#5EEAD4',
+  Participant: '#F7D9C4',
+};
+
 export const FloatingLabelsOverlay: React.FC<FloatingLabelsOverlayProps> = ({ labels }) => {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
@@ -15,7 +24,7 @@ export const FloatingLabelsOverlay: React.FC<FloatingLabelsOverlayProps> = ({ la
       {/* SVG Leader Lines Layer */}
       <svg className="absolute inset-0 w-full h-full pointer-events-none">
         {labels.map((lbl) => {
-          if (!lbl.visible || !lbl.displaced) return null;
+          if (!lbl.visible || !lbl.displaced || lbl.spotlight) return null;
           return (
             <g key={`leader-${lbl.id}`}>
               <line
@@ -37,6 +46,27 @@ export const FloatingLabelsOverlay: React.FC<FloatingLabelsOverlayProps> = ({ la
       {labels.map((lbl, idx) => {
         if (!lbl.visible) return null;
         const isHovered = hoveredId === lbl.id;
+
+        if (lbl.spotlight) {
+          const accent = BADGE_COLORS[lbl.badge ?? ''] ?? '#F7D9C4';
+          return (
+            <div
+              key={lbl.id}
+              style={{ transform: `translate3d(${lbl.x}px, ${lbl.y}px, 0)`, transition: 'transform 0.35s cubic-bezier(.22,1,.36,1)' }}
+              className="pointer-events-auto absolute top-0 left-0 cursor-pointer"
+              onClick={(e) => { e.stopPropagation(); lbl.onClick(); }}
+            >
+              <div key={lbl.id} className="spot-card">
+                <span className="spot-name">{lbl.name}</span>
+                <span className="spot-meta">
+                  {lbl.badge && <span style={{ color: accent }}>{lbl.badge}</span>}
+                  <span className="spot-open">tap to open</span>
+                </span>
+                <span className="spot-tail" />
+              </div>
+            </div>
+          );
+        }
 
         return (
           <div

@@ -1,6 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useRef } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { TropicalIslandBase } from '../common/TropicalIslandBase';
 import { IslandPier } from '../common/IslandPier';
 import { StaticMerge } from '../common/StaticMerge';
@@ -9,6 +9,7 @@ import { HackathonItem } from '../../../types/portfolio';
 import { portfolioData } from '../../../data/portfolioData';
 import { ISLAND_LAYOUT } from '../../../constants/islandLayout';
 import { Bunting, FloatingTrophy, FlowerBush } from '../common/IslandProps';
+import { spotlight, spotlightId, pickSpotlight } from '../hackSpotlight';
 
 interface HackathonsIslandProps {
   isActive: boolean;
@@ -33,14 +34,34 @@ const HackathonPodium: React.FC<{
   onSelect: (h: HackathonItem) => void;
   reducedMotion?: boolean;
 }> = ({ hackathon, isAnyModalOpen, onSelect, reducedMotion = false }) => {
-  const [hovered, setHovered] = useState(false);
+  const clock = useThree((st) => st.clock);
   const trophyRef = useRef<THREE.Group>(null);
+  const gemMat = useRef<THREE.MeshStandardMaterial>(null);
+  const ring = useRef<THREE.Mesh>(null);
+  const beam = useRef<THREE.Mesh>(null);
+  const lit = useRef(0); // 0 = resting, 1 = in the spotlight (eased)
+  const scaleTmp = useRef(new THREE.Vector3());
 
-  useFrame((_, delta) => {
-    if (trophyRef.current && !reducedMotion) {
-      trophyRef.current.rotation.y += delta * (hovered ? 2.0 : 0.6);
-      const targetScale = hovered ? 1.15 : 1.0;
-      trophyRef.current.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), delta * 8);
+  useFrame((state, delta) => {
+    const on = spotlightId(state.clock.elapsedTime, reducedMotion) === hackathon.id;
+    lit.current = THREE.MathUtils.damp(lit.current, on ? 1 : 0, 6, delta);
+    const l = lit.current;
+    if (trophyRef.current) {
+      if (!reducedMotion) trophyRef.current.rotation.y += delta * (0.5 + l * 1.6);
+      const s = 1 + l * 0.28;
+      trophyRef.current.scale.lerp(scaleTmp.current.set(s, s, s), Math.min(1, delta * 8));
+      trophyRef.current.position.y = stepHeight + 0.15 + l * 0.35;
+    }
+    if (gemMat.current) gemMat.current.emissiveIntensity = (isPlaced ? 0.3 : 0.08) + l * 1.1;
+    if (ring.current) {
+      ring.current.visible = l > 0.02;
+      const pulse = reducedMotion ? 1 : 1 + Math.sin(state.clock.elapsedTime * 3) * 0.06;
+      ring.current.scale.setScalar((0.8 + l * 0.5) * pulse);
+      (ring.current.material as THREE.MeshBasicMaterial).opacity = l * 0.75;
+    }
+    if (beam.current) {
+      beam.current.visible = l > 0.02;
+      (beam.current.material as THREE.MeshBasicMaterial).opacity = l * 0.22;
     }
   });
 
@@ -54,20 +75,30 @@ const HackathonPodium: React.FC<{
       rotation={[0, Math.atan2(hackathon.slotPosition[0], hackathon.slotPosition[2]), 0]}
       onClick={(e) => {
         e.stopPropagation();
+        pickSpotlight(hackathon.id, clock.elapsedTime);
         onSelect(hackathon);
       }}
       onPointerOver={(e) => {
         e.stopPropagation();
         if (!isAnyModalOpen) {
-          setHovered(true);
+          spotlight.hovered = hackathon.id;
           document.body.style.cursor = 'pointer';
         }
       }}
       onPointerOut={() => {
-        setHovered(false);
+        if (spotlight.hovered === hackathon.id) spotlight.hovered = null;
         document.body.style.cursor = 'auto';
       }}
     >
+      {/* spotlight: a soft glowing ring on the pedestal + a faint beam of light */}
+      <mesh ref={ring} position={[0, stepHeight + 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+        <ringGeometry args={[0.95, 1.25, 40]} />
+        <meshBasicMaterial color={tier.glow} transparent opacity={0} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <mesh ref={beam} position={[0, stepHeight + 2.2, 0]} visible={false}>
+        <cylinderGeometry args={[0.35, 0.9, 4.2, 20, 1, true]} />
+        <meshBasicMaterial color={tier.glow} transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} blending={THREE.AdditiveBlending} />
+      </mesh>
       {/* Stone Pedestal Cylinder */}
       <mesh position={[0, stepHeight / 2, 0]} receiveShadow castShadow>
         <cylinderGeometry args={[0.9, 1.05, stepHeight, 8]} />
@@ -126,7 +157,8 @@ const HackathonPodium: React.FC<{
           <meshStandardMaterial
             color={tier.gem}
             emissive={tier.glow}
-            emissiveIntensity={hovered ? 0.8 : isPlaced ? 0.3 : 0.08}
+            ref={gemMat}
+            emissiveIntensity={isPlaced ? 0.3 : 0.08}
             metalness={0.65}
             roughness={0.3}
             flatShading
